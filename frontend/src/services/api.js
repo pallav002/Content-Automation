@@ -19,15 +19,39 @@ const api = axios.create({
   timeout: 60000,
 });
 
-// Attach JWT from localStorage on every request — axios.create() does NOT
-// inherit axios.defaults changes made after creation (set by AuthContext).
+// Module-level token cache — set directly by AuthContext on login/logout.
+// More reliable than reading localStorage on every request (avoids race conditions).
+let _cachedToken = localStorage.getItem('saas_token') || null;
+export const setApiToken = (token) => { _cachedToken = token; };
+export const clearApiToken = () => { _cachedToken = null; };
+
+// Attach JWT on every request — reads from in-memory cache (set by AuthContext)
+// with localStorage as fallback for page-refresh scenarios.
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('saas_token');
+  const token = _cachedToken || localStorage.getItem('saas_token');
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;
 });
+
+// 401 interceptor: JWT is stateless — a 401 always means the token is expired or invalid,
+// never a transient backend error. Auto-logout and redirect to login so the user
+// gets a clean state instead of a broken dashboard with error messages.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
+      localStorage.removeItem('saas_token');
+      localStorage.removeItem('saas_role');
+      localStorage.removeItem('saas_username');
+      localStorage.removeItem('saas_tenantId');
+      clearApiToken();
+      window.location.href = '/login?reason=expired';
+    }
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Validates backend server status and configuration flags.
@@ -74,7 +98,7 @@ export const triggerContentGeneration = async (topic, recipientEmail, contextTex
   };
   
   try {
-    const response = await api.post('/generate-content', payload, {
+    const response = await api.post('/api/generate-content', payload, {
       timeout: 120000, // Extend timeout to 2 minutes for concurrent AI drafting & multi-channel posting
     });
     return response.data;

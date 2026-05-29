@@ -295,7 +295,7 @@ const EmployeeDashboard = () => {
       setAlert({ type: 'success', message: 'Content generated! Review below and approve to publish.' });
     } catch (err) {
       const status = err.response?.status;
-      const msg = (status === 401 || status === 403)
+      const msg = status === 401
         ? 'Session expired. Please log out and log in again.'
         : err.response?.data?.message || err.response?.data?.detail || err.message || 'Unknown error';
       setAlert({ type: 'error', message: `Pipeline failed: ${msg}` });

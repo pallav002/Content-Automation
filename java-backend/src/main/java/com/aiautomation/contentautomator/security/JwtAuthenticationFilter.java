@@ -38,8 +38,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Long   userId   = tokenProvider.getUserIdFromJWT(jwt);
                 List<String> roles = tokenProvider.getRolesFromJWT(jwt);
 
-                // Set Tenant Context dynamically!
-                TenantContext.setCurrentTenant(tenantId);
+                // Set Tenant Context — skip for login endpoint to prevent stale token
+                // from filtering the authentication query via TenantFilterAspect
+                if (!request.getRequestURI().contains("/api/auth/login")) {
+                    TenantContext.setCurrentTenant(tenantId);
+                }
 
                 List<SimpleGrantedAuthority> authorities = roles.stream()
                         .map(SimpleGrantedAuthority::new)

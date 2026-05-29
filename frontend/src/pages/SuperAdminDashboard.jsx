@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+﻿import { useState, useEffect, useRef } from 'react';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
   FiLogOut, FiGrid, FiUser, FiRefreshCw, FiUsers,
@@ -10,17 +10,17 @@ import {
   FiActivity, FiLinkedin, FiAtSign, FiSettings
 } from 'react-icons/fi';
 
-const BASE_URL = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000`;
+// api instance (from services/api.js) handles auth token + base URL automatically
 
 const MODEL_META = {
-  GEMINI:    { grad: 'from-violet-500 to-blue-500',    bg: 'bg-violet-50',    border: 'border-violet-200',    text: 'text-violet-600',    logo: 'G', placeholder: 'AIzaSy••••••••••••••••••••' },
-  OPENAI:    { grad: 'from-emerald-500 to-teal-500',   bg: 'bg-emerald-50',   border: 'border-emerald-200',   text: 'text-emerald-600',   logo: 'O', placeholder: 'sk-proj-••••••••••••••••••••' },
-  ANTHROPIC: { grad: 'from-orange-500 to-amber-500',   bg: 'bg-orange-50',    border: 'border-orange-200',    text: 'text-orange-600',    logo: 'A', placeholder: 'sk-ant-api03-••••••••••••' },
+  GEMINI:    { grad: 'from-violet-500 to-blue-500',    bg: 'bg-violet-50',    border: 'border-violet-200',    text: 'text-violet-600',    logo: 'G', placeholder: 'AIzaSyâ€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
+  OPENAI:    { grad: 'from-emerald-500 to-teal-500',   bg: 'bg-emerald-50',   border: 'border-emerald-200',   text: 'text-emerald-600',   logo: 'O', placeholder: 'sk-proj-â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
+  ANTHROPIC: { grad: 'from-orange-500 to-amber-500',   bg: 'bg-orange-50',    border: 'border-orange-200',    text: 'text-orange-600',    logo: 'A', placeholder: 'sk-ant-api03-â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
 };
 const KEY_DOCS = {
-  GEMINI:    'aistudio.google.com → Get API Key',
-  OPENAI:    'platform.openai.com/api-keys → Create new secret key',
-  ANTHROPIC: 'console.anthropic.com/settings/keys → Create Key',
+  GEMINI:    'aistudio.google.com â†’ Get API Key',
+  OPENAI:    'platform.openai.com/api-keys â†’ Create new secret key',
+  ANTHROPIC: 'console.anthropic.com/settings/keys â†’ Create Key',
 };
 const getMeta = (key) => MODEL_META[key] || MODEL_META.GEMINI;
 
@@ -185,7 +185,7 @@ const SuperAdminDashboard = () => {
   const fetchEnterprises = async () => {
     setFetchingEnterprises(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/superadmin/enterprises`);
+      const res = await api.get(`/api/superadmin/enterprises`);
       setEnterprises(res.data);
     } catch (err) {
       showAlert('error', !err.response ? 'Cannot connect to backend.' : 'Failed to load enterprises.');
@@ -203,7 +203,7 @@ const SuperAdminDashboard = () => {
   const handleCreateEnterprise = async (e) => {
     e.preventDefault(); setCreatingEnterprise(true);
     try {
-      await axios.post(`${BASE_URL}/api/auth/register-tenant`, {
+      await api.post(`/api/auth/register-tenant`, {
         tenantId, name, domain, industry,
         phone: phone ? `${selectedCountry.code} ${phone}` : '',
         gstNo, address,
@@ -222,7 +222,7 @@ const SuperAdminDashboard = () => {
 
   const deleteEnterprise = async (ent) => {
     try {
-      await axios.delete(`${BASE_URL}/api/superadmin/enterprises/${encodeURIComponent(ent.id)}`);
+      await api.delete(`/api/superadmin/enterprises/${encodeURIComponent(ent.id)}`);
       showAlert('success', `Enterprise "${ent.name}" deleted.`);
       setConfirmDeleteEnt(null);
       setShowDetailModal(false);
@@ -235,19 +235,19 @@ const SuperAdminDashboard = () => {
 
   const toggleEnterprise = async (ent) => {
     const action = ent.isActive ? 'deactivate' : 'activate';
-    try { await axios.patch(`${BASE_URL}/api/superadmin/enterprises/${encodeURIComponent(ent.id)}/${action}`); fetchEnterprises(); }
+    try { await api.patch(`/api/superadmin/enterprises/${encodeURIComponent(ent.id)}/${action}`); fetchEnterprises(); }
     catch { showAlert('error', `Failed to ${action} enterprise.`); }
   };
 
   const viewEnterpriseUsers = async (ent) => {
     setFetchingUsers(true); setUsersModal({ tenantName: ent.name, users: [] });
-    try { const res = await axios.get(`${BASE_URL}/api/superadmin/enterprises/${encodeURIComponent(ent.id)}/users`); setUsersModal({ tenantName: ent.name, users: res.data }); }
+    try { const res = await api.get(`/api/superadmin/enterprises/${encodeURIComponent(ent.id)}/users`); setUsersModal({ tenantName: ent.name, users: res.data }); }
     catch { showAlert('error', 'Failed to load users.'); setUsersModal(null); }
     finally { setFetchingUsers(false); }
   };
 
   const fetchAiModels = async () => {
-    try { const res = await axios.get(`${BASE_URL}/api/superadmin/ai-models`); setAiModels(res.data); }
+    try { const res = await api.get(`/api/superadmin/ai-models`); setAiModels(res.data); }
     catch (err) { console.error('Failed to load AI models:', err); }
   };
 
@@ -257,31 +257,31 @@ const SuperAdminDashboard = () => {
   const handleSaveKey = async (model) => {
     if (!keyInput.trim()) return; setSavingModel(true);
     try {
-      await axios.post(`${BASE_URL}/api/superadmin/ai-models/${model.modelKey}/connect`, { apiKey: keyInput.trim() });
+      await api.post(`/api/superadmin/ai-models/${model.modelKey}/connect`, { apiKey: keyInput.trim() });
       showAlert('success', `${model.displayName} connected!`); closeKeyInput(); fetchAiModels();
     } catch (err) { showAlert('error', err.response?.data?.message || 'Failed to save API key.'); }
     finally { setSavingModel(false); }
   };
 
   const activateModel = async (modelKey) => {
-    try { await axios.patch(`${BASE_URL}/api/superadmin/ai-models/${modelKey}/activate`); showAlert('success', 'Active model updated.'); fetchAiModels(); }
+    try { await api.patch(`/api/superadmin/ai-models/${modelKey}/activate`); showAlert('success', 'Active model updated.'); fetchAiModels(); }
     catch (err) { showAlert('error', err.response?.data?.message || 'Failed to activate model.'); }
   };
 
   const deactivateModel = async (modelKey) => {
-    try { await axios.patch(`${BASE_URL}/api/superadmin/ai-models/${modelKey}/deactivate`); showAlert('success', 'Model deactivated — no model is currently active.'); fetchAiModels(); }
+    try { await api.patch(`/api/superadmin/ai-models/${modelKey}/deactivate`); showAlert('success', 'Model deactivated â€” no model is currently active.'); fetchAiModels(); }
     catch (err) { showAlert('error', err.response?.data?.message || 'Failed to deactivate model.'); }
   };
 
   const disconnectModel = async (modelKey, displayName) => {
-    try { await axios.delete(`${BASE_URL}/api/superadmin/ai-models/${modelKey}/disconnect`); showAlert('success', `${displayName} disconnected.`); closeKeyInput(); fetchAiModels(); }
+    try { await api.delete(`/api/superadmin/ai-models/${modelKey}/disconnect`); showAlert('success', `${displayName} disconnected.`); closeKeyInput(); fetchAiModels(); }
     catch { showAlert('error', 'Failed to disconnect model.'); }
   };
 
   const fetchUsageData = async () => {
     setFetchingUsage(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/superadmin/usage`);
+      const res = await api.get(`/api/superadmin/usage`);
       setUsageData(res.data);
     } catch (err) {
       showAlert('error', !err.response ? 'Cannot connect to backend.' : 'Failed to load usage data.');
@@ -303,7 +303,7 @@ const SuperAdminDashboard = () => {
     }
     setSavingLimits(true);
     try {
-      await axios.patch(`${BASE_URL}/api/superadmin/enterprises/${encodeURIComponent(tenantId)}/limits`, {
+      await api.patch(`/api/superadmin/enterprises/${encodeURIComponent(tenantId)}/limits`, {
         maxEmployees: maxEmp,
         dailyGenerationLimit: dailyGen,
       });
@@ -342,7 +342,7 @@ const SuperAdminDashboard = () => {
   return (
     <div className="min-h-screen bg-[#F8F7FF] text-slate-800 flex flex-col">
 
-      {/* ── Header ── */}
+      {/* â”€â”€ Header â”€â”€ */}
       <header className="bg-white border-b border-slate-200/80 px-4 lg:px-6 py-3.5 flex items-center justify-between z-20 flex-shrink-0 shadow-sm">
         <div className="flex items-center space-x-3">
           <button onClick={() => setSidebarOpen(true)}
@@ -374,7 +374,7 @@ const SuperAdminDashboard = () => {
           <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
         )}
 
-        {/* ── Sidebar ── */}
+        {/* â”€â”€ Sidebar â”€â”€ */}
         <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-52 bg-[#0D0B1E] border-r border-white/5 flex flex-col py-5 px-3 flex-shrink-0 transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest px-3 mb-3">Platform</p>
           <nav className="space-y-0.5">
@@ -408,7 +408,7 @@ const SuperAdminDashboard = () => {
           </div>
         </aside>
 
-        {/* ── Main ── */}
+        {/* â”€â”€ Main â”€â”€ */}
         <main className="flex-1 overflow-auto p-6 md:p-8 text-left">
 
           {alert && (
@@ -420,7 +420,7 @@ const SuperAdminDashboard = () => {
             </div>
           )}
 
-          {/* ════ ENTERPRISES ════ */}
+          {/* â•â•â•â• ENTERPRISES â•â•â•â• */}
           {activeSection === 'enterprises' && (
             <div className="space-y-6">
               {/* Section header */}
@@ -461,7 +461,7 @@ const SuperAdminDashboard = () => {
                 <div className="text-center py-20 text-slate-400 text-sm">Loading enterprises...</div>
               ) : enterprises.length === 0 ? (
                 <div className="text-center py-20 space-y-3">
-                  <div className="text-4xl">🏢</div>
+                  <div className="text-4xl">ðŸ¢</div>
                   <p className="text-slate-500 font-semibold text-sm">No enterprises registered yet.</p>
                   <button onClick={() => setShowAddModal(true)}
                     className="inline-flex items-center space-x-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-xs font-bold cursor-pointer hover:brightness-110 transition-all">
@@ -574,7 +574,7 @@ const SuperAdminDashboard = () => {
             </div>
           )}
 
-          {/* ════ AI MODELS ════ */}
+          {/* â•â•â•â• AI MODELS â•â•â•â• */}
           {activeSection === 'ai-models' && (
             <div className="space-y-8">
               <div>
@@ -599,7 +599,7 @@ const SuperAdminDashboard = () => {
                             </div>
                             <div>
                               <div className="text-sm font-extrabold text-slate-900 leading-tight">{model.displayName}</div>
-                              <div className="text-[10px] text-slate-400 mt-0.5">{model.provider} · {model.modelId}</div>
+                              <div className="text-[10px] text-slate-400 mt-0.5">{model.provider} Â· {model.modelId}</div>
                             </div>
                           </div>
                           {model.active && (
@@ -616,8 +616,8 @@ const SuperAdminDashboard = () => {
                           <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${model.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
                           <span className={`text-[11px] font-semibold ${model.connected ? 'text-emerald-700' : 'text-slate-400'}`}>
                             {model.connected
-                              ? `Connected${model.connectedAt ? ` · ${new Date(model.connectedAt).toLocaleDateString('en-IN')}` : ''}`
-                              : 'Not Connected — API key required'}
+                              ? `Connected${model.connectedAt ? ` Â· ${new Date(model.connectedAt).toLocaleDateString('en-IN')}` : ''}`
+                              : 'Not Connected â€” API key required'}
                           </span>
                         </div>
 
@@ -655,7 +655,7 @@ const SuperAdminDashboard = () => {
                             <button onClick={() => isExpanded ? closeKeyInput() : openKeyInput(model)}
                               className={`w-full py-2.5 bg-gradient-to-r ${meta.grad} text-white rounded-xl text-[11px] font-bold hover:brightness-110 transition-all cursor-pointer flex items-center justify-center space-x-1.5 shadow-md`}>
                               <FiLink className="w-3 h-3" />
-                              <span>{isExpanded ? 'Cancel' : 'Connect — Enter API Key'}</span>
+                              <span>{isExpanded ? 'Cancel' : 'Connect â€” Enter API Key'}</span>
                             </button>
                           )}
                         </div>
@@ -678,7 +678,7 @@ const SuperAdminDashboard = () => {
                             </button>
                           </div>
                           <div className="text-[10px] text-slate-400 flex items-center space-x-1">
-                            <span>📍</span><span>{KEY_DOCS[model.modelKey]}</span>
+                            <span>ðŸ“</span><span>{KEY_DOCS[model.modelKey]}</span>
                           </div>
                           <button onClick={() => handleSaveKey(model)} disabled={savingModel || !keyInput.trim()}
                             className={`w-full py-2.5 bg-gradient-to-r ${meta.grad} text-white rounded-xl text-xs font-bold hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 flex items-center justify-center space-x-2 shadow-md`}>
@@ -697,12 +697,12 @@ const SuperAdminDashboard = () => {
               <div className="bg-violet-50 border border-violet-100 rounded-xl p-4 text-[11px] text-slate-500 leading-relaxed">
                 <span className="font-bold text-slate-700">How it works: </span>
                 The <span className="text-violet-600 font-semibold">Active</span> model is used for all AI content generation across enterprises.
-                Keys are stored securely — never exposed in responses.
+                Keys are stored securely â€” never exposed in responses.
               </div>
             </div>
           )}
 
-          {/* ════ USAGE & LIMITS ════ */}
+          {/* â•â•â•â• USAGE & LIMITS â•â•â•â• */}
           {activeSection === 'usage-limits' && (() => {
             const totalGenerations = usageData.reduce((s, e) => s + (e.totalGenerations  || 0), 0);
             const totalBlogs       = usageData.reduce((s, e) => s + (e.totalBlogArticles || 0), 0);
@@ -727,7 +727,7 @@ const SuperAdminDashboard = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   {[
                     { label: 'Total AI Runs',  value: totalGenerations,            sub: 'all enterprises', color: 'text-violet-700', bg: 'bg-violet-50',  border: 'border-violet-200', bar: 'bg-violet-500' },
-                    { label: 'Blog Articles',  value: totalBlogs,                  sub: `${totalGenerations} runs × 3`, color: 'text-indigo-700', bg: 'bg-indigo-50',  border: 'border-indigo-200', bar: 'bg-indigo-500' },
+                    { label: 'Blog Articles',  value: totalBlogs,                  sub: `${totalGenerations} runs Ã— 3`, color: 'text-indigo-700', bg: 'bg-indigo-50',  border: 'border-indigo-200', bar: 'bg-indigo-500' },
                     { label: 'LinkedIn Posts', value: totalLinkedIn,               sub: 'published',       color: 'text-blue-700',   bg: 'bg-blue-50',    border: 'border-blue-200',   bar: 'bg-blue-500'   },
                     { label: 'Emails Sent',    value: totalEmails,                 sub: 'via SMTP',        color: 'text-emerald-700',bg: 'bg-emerald-50', border: 'border-emerald-200',bar: 'bg-emerald-500'},
                     { label: 'Total Est. Cost',value: `$${totalCost.toFixed(2)}`,  sub: '$0.01 / run',     color: 'text-amber-700',  bg: 'bg-amber-50',   border: 'border-amber-200',  bar: 'bg-amber-500'  },
@@ -791,14 +791,14 @@ const SuperAdminDashboard = () => {
                                 <div className={`h-full rounded-full transition-all ${empPct >= 90 ? 'bg-rose-500' : empPct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                                   style={{ width: `${empPct}%` }} />
                               </div>
-                              <div className="text-[9px] text-slate-400 mt-1">{empPct}% capacity used · limit: {ent.maxEmployees}</div>
+                              <div className="text-[9px] text-slate-400 mt-1">{empPct}% capacity used Â· limit: {ent.maxEmployees}</div>
                             </div>
 
-                            {/* Stats grid 2×2 */}
+                            {/* Stats grid 2Ã—2 */}
                             <div className="grid grid-cols-2 gap-2">
                               <div className="bg-indigo-50 rounded-xl px-3 py-2.5 border border-indigo-100">
                                 <div className="text-base font-black text-indigo-700">{ent.totalGenerations}</div>
-                                <div className="text-[9px] text-indigo-500 font-semibold mt-0.5">AI Runs · {ent.totalBlogArticles || 0} blogs</div>
+                                <div className="text-[9px] text-indigo-500 font-semibold mt-0.5">AI Runs Â· {ent.totalBlogArticles || 0} blogs</div>
                               </div>
                               <div className="bg-blue-50 rounded-xl px-3 py-2.5 border border-blue-100">
                                 <div className="text-base font-black text-blue-700">{ent.linkedInPublished}</div>
@@ -810,7 +810,7 @@ const SuperAdminDashboard = () => {
                               </div>
                               <div className="bg-amber-50 rounded-xl px-3 py-2.5 border border-amber-100">
                                 <div className="text-base font-black text-amber-700">${ent.estimatedCostUsd.toFixed(2)}</div>
-                                <div className="text-[9px] text-amber-500 font-semibold mt-0.5">Est. Cost · $0.01/run</div>
+                                <div className="text-[9px] text-amber-500 font-semibold mt-0.5">Est. Cost Â· $0.01/run</div>
                               </div>
                             </div>
 
@@ -831,14 +831,14 @@ const SuperAdminDashboard = () => {
                 {/* Cost formula note */}
                 <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 text-[11px] text-slate-500 leading-relaxed">
                   <span className="font-bold text-slate-700">Cost formula: </span>
-                  <span className="text-amber-700 font-semibold">Enterprise Cost = (sum of all employees' AI runs) × $0.01</span>
-                  {' '}— 1 run = 3 blogs + 1 email. Average: Gemini ~$0.001 · Claude ~$0.015 · GPT-4o ~$0.05.
+                  <span className="text-amber-700 font-semibold">Enterprise Cost = (sum of all employees' AI runs) Ã— $0.01</span>
+                  {' '}â€” 1 run = 3 blogs + 1 email. Average: Gemini ~$0.001 Â· Claude ~$0.015 Â· GPT-4o ~$0.05.
                 </div>
               </div>
             );
           })()}
 
-          {/* ════ SETTINGS ════ */}
+          {/* â•â•â•â• SETTINGS â•â•â•â• */}
           {activeSection === 'settings' && (
             <div className="space-y-5">
               <div className="flex items-center justify-between">
@@ -868,7 +868,7 @@ const SuperAdminDashboard = () => {
                         {/* Accent */}
                         <div className={`h-1.5 bg-gradient-to-r ${color}`} />
 
-                        {/* Card header — always visible */}
+                        {/* Card header â€” always visible */}
                         <div className="p-4 flex items-center justify-between border-b border-slate-100">
                           <div className="flex items-center space-x-3">
                             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white font-black text-sm shadow-md flex-shrink-0`}>
@@ -884,7 +884,7 @@ const SuperAdminDashboard = () => {
                               </div>
                             </div>
                           </div>
-                          {/* Edit Limits button — top right of card */}
+                          {/* Edit Limits button â€” top right of card */}
                           <button onClick={() => isEditing ? setEditingLimits(null) : openLimitEdit(ent)}
                             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer border flex-shrink-0 ${
                               isEditing
@@ -914,7 +914,7 @@ const SuperAdminDashboard = () => {
                                   style={{ width: `${empPct}%` }} />
                               </div>
                               <div className="flex justify-between mt-1">
-                                <span className="text-[9px] text-slate-400">{ent.employeeCount} active · {empPct}% used</span>
+                                <span className="text-[9px] text-slate-400">{ent.employeeCount} active Â· {empPct}% used</span>
                                 <span className="text-[9px] font-bold text-slate-600">Limit: {ent.maxEmployees}</span>
                               </div>
                             </div>
@@ -932,7 +932,7 @@ const SuperAdminDashboard = () => {
                           </div>
                         )}
 
-                        {/* Edit form — shown when isEditing */}
+                        {/* Edit form â€” shown when isEditing */}
                         {isEditing && (
                           <div className="p-4 space-y-3 bg-violet-50/50">
                             <div className="grid grid-cols-2 gap-3">
@@ -975,7 +975,7 @@ const SuperAdminDashboard = () => {
         </main>
       </div>
 
-      {/* ── Users Modal ── */}
+      {/* â”€â”€ Users Modal â”€â”€ */}
       {usersModal && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl">
@@ -1028,7 +1028,7 @@ const SuperAdminDashboard = () => {
         </div>
       )}
 
-      {/* ── Add Enterprise Modal ── */}
+      {/* â”€â”€ Add Enterprise Modal â”€â”€ */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[88vh]">
@@ -1148,7 +1148,7 @@ const SuperAdminDashboard = () => {
                               const digits = e.target.value.replace(/[^0-9]/g, '');
                               if (digits.length <= selectedCountry.maxLen) setPhone(digits);
                             }}
-                            placeholder={`e.g. ${'•'.repeat(Math.floor(selectedCountry.maxLen / 2))} ${'•'.repeat(selectedCountry.maxLen - Math.floor(selectedCountry.maxLen / 2))}`}
+                            placeholder={`e.g. ${'â€¢'.repeat(Math.floor(selectedCountry.maxLen / 2))} ${'â€¢'.repeat(selectedCountry.maxLen - Math.floor(selectedCountry.maxLen / 2))}`}
                             maxLength={selectedCountry.maxLen}
                             className="flex-1 min-w-0 px-2.5 py-1.5 text-[13px] bg-transparent outline-none text-slate-800 placeholder-[#A0AEC0] rounded-r-[8px]"
                           />
@@ -1196,7 +1196,7 @@ const SuperAdminDashboard = () => {
                       <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">Password *</label>
                       <div className="relative">
                         <input type={showAdminPass ? 'text' : 'password'} required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
-                          placeholder="••••••••" className="premium-input px-3 py-1.5 pr-9" />
+                          placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" className="premium-input px-3 py-1.5 pr-9" />
                         <button type="button" onClick={() => setShowAdminPass(v => !v)}
                           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-violet-600 transition-colors cursor-pointer">
                           {showAdminPass ? <FiEyeOff className="w-3.5 h-3.5" /> : <FiEye className="w-3.5 h-3.5" />}
@@ -1243,7 +1243,7 @@ const SuperAdminDashboard = () => {
         </div>
       )}
 
-      {/* ── Enterprise Detail Modal ── */}
+      {/* â”€â”€ Enterprise Detail Modal â”€â”€ */}
       {showDetailModal && selectedEnterprise && (() => {
         const ent = selectedEnterprise;
         const color = getCardColor(ent.id);
@@ -1391,14 +1391,14 @@ const SuperAdminDashboard = () => {
           </div>
         );
       })()}
-      {/* ── Usage Detail Modal ── */}
+      {/* â”€â”€ Usage Detail Modal â”€â”€ */}
       {usageDetailEnt && (() => {
         const ent   = usageDetailEnt;
         const color = getCardColor(ent.tenantId);
         const empPct = ent.maxEmployees > 0 ? Math.min(100, Math.round((ent.employeeCount / ent.maxEmployees) * 100)) : 0;
         const statRows = [
           { label: 'AI Generation Runs',   value: ent.totalGenerations,         sub: 'Total times "Generate" was clicked',   color: 'text-violet-700', bg: 'bg-violet-50',  border: 'border-violet-100' },
-          { label: 'Blog Articles Created', value: ent.totalBlogArticles || 0,   sub: `${ent.totalGenerations} runs × 3 blogs per run`, color: 'text-indigo-700', bg: 'bg-indigo-50',  border: 'border-indigo-100' },
+          { label: 'Blog Articles Created', value: ent.totalBlogArticles || 0,   sub: `${ent.totalGenerations} runs Ã— 3 blogs per run`, color: 'text-indigo-700', bg: 'bg-indigo-50',  border: 'border-indigo-100' },
           { label: 'LinkedIn Published',    value: ent.linkedInPublished,        sub: 'Blogs auto-posted to LinkedIn',        color: 'text-blue-700',   bg: 'bg-blue-50',    border: 'border-blue-100'   },
           { label: 'Emails Sent',           value: ent.emailsSent,               sub: 'Marketing emails dispatched via SMTP', color: 'text-emerald-700',bg: 'bg-emerald-50', border: 'border-emerald-100'},
         ];
@@ -1481,14 +1481,14 @@ const SuperAdminDashboard = () => {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-600">Cost per run (est.)</span>
-                      <span className="text-xs font-black text-slate-800">× $0.01</span>
+                      <span className="text-xs font-black text-slate-800">Ã— $0.01</span>
                     </div>
                     <div className="border-t border-amber-200 pt-2 flex items-center justify-between">
                       <span className="text-sm font-extrabold text-slate-900">Estimated Total Cost</span>
                       <span className="text-xl font-black text-amber-700">${ent.estimatedCostUsd.toFixed(2)}</span>
                     </div>
                     <p className="text-[9px] text-amber-600 leading-relaxed">
-                      1 run generates 3 blog articles + 1 marketing email. Actual cost varies by model: Gemini ~$0.001 · Claude ~$0.015 · GPT-4o ~$0.05.
+                      1 run generates 3 blog articles + 1 marketing email. Actual cost varies by model: Gemini ~$0.001 Â· Claude ~$0.015 Â· GPT-4o ~$0.05.
                     </p>
                   </div>
                 </div>
@@ -1505,7 +1505,7 @@ const SuperAdminDashboard = () => {
         );
       })()}
 
-      {/* ── Delete Confirmation Modal ── */}
+      {/* â”€â”€ Delete Confirmation Modal â”€â”€ */}
       {confirmDeleteEnt && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
@@ -1523,7 +1523,7 @@ const SuperAdminDashboard = () => {
               </div>
               <div className="bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5 text-center">
                 <span className="text-[10px] font-mono font-bold text-rose-600">#{confirmDeleteEnt.id}</span>
-                <span className="text-[10px] text-rose-400 ml-2">· {confirmDeleteEnt.employeeCount ?? 0} users will be deleted</span>
+                <span className="text-[10px] text-rose-400 ml-2">Â· {confirmDeleteEnt.employeeCount ?? 0} users will be deleted</span>
               </div>
               <div className="flex gap-3 pt-1">
                 <button onClick={() => setConfirmDeleteEnt(null)}

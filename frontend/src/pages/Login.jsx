@@ -4,15 +4,11 @@ import { useAuth } from '../context/AuthContext';
 import { FiArrowLeft, FiZap, FiUsers, FiCpu, FiMail, FiEye, FiEyeOff } from 'react-icons/fi';
 
 const DEMO_CREDS = [
-  { role: 'Super Admin', user: 'superadmin', pass: 'SuperAdmin@123', color: 'violet', desc: 'Manage enterprises & AI models' },
-  { role: 'Enterprise Admin', user: 'enterpriseadmin', pass: 'EnterpriseAdmin@123', color: 'rose', desc: 'Configure workspace & employees' },
-  { role: 'Employee', user: 'demoemployee', pass: 'Employee@123', color: 'blue', desc: 'Generate & distribute content' },
+  { role: 'Super Admin', user: 'superadmin', pass: 'Admin@2026', color: 'violet', desc: 'Manage enterprises & AI models' },
 ];
 
 const colorMap = {
   violet: { pill: 'bg-violet-100 text-violet-700', border: 'border-violet-200 hover:border-violet-400', dot: 'bg-violet-500' },
-  rose:   { pill: 'bg-rose-100 text-rose-700',     border: 'border-rose-200 hover:border-rose-400',     dot: 'bg-rose-500' },
-  blue:   { pill: 'bg-blue-100 text-blue-700',     border: 'border-blue-200 hover:border-blue-400',     dot: 'bg-blue-500' },
 };
 
 export default function Login() {
@@ -23,6 +19,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const sessionExpired = new URLSearchParams(window.location.search).get('reason') === 'expired';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -103,6 +100,12 @@ export default function Login() {
             <h1 className="text-3xl font-black text-slate-900 mb-1">Welcome back</h1>
             <p className="text-slate-500 text-sm">Sign in to your workspace to continue.</p>
           </div>
+
+          {sessionExpired && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-700 rounded-xl px-4 py-3 text-sm font-semibold">
+              Your session expired. Please sign in again to continue.
+            </div>
+          )}
 
           {error && (
             <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-sm font-semibold">

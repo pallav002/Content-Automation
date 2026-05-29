@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@CrossOrigin(origins = "*", allowedHeaders = "*")
 public class LinkedInAuthController {
 
     private static final Logger logger = LoggerFactory.getLogger(LinkedInAuthController.class);
@@ -207,6 +206,10 @@ public class LinkedInAuthController {
     @PostMapping("/api/linkedin/link-user")
     public ResponseEntity<?> linkLinkedInToUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Session expired. Please log in again."));
+        }
         UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
 
         Optional<LinkedInSession> sessionOpt = linkedInSessionRepository.findFirstByOrderByIdDesc();

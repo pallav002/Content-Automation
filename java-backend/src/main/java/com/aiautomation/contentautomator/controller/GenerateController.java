@@ -100,7 +100,7 @@ public class GenerateController {
         };
     }
 
-    @PostMapping("/generate-content")
+    @PostMapping("/api/generate-content")
     public GenerateResponse generateContent(@RequestBody GenerateRequest request) {
         logger.info("Initiating content orchestration pipeline for topic prompt: '{}'", request.getTopic());
 
@@ -238,13 +238,18 @@ public class GenerateController {
 
     @PostMapping("/api/publish/linkedin")
     public ResponseEntity<Map<String, Object>> publishLinkedIn(@RequestBody Map<String, Object> request) {
-        Long generationId = ((Number) request.get("generationId")).longValue();
-        int blogIndex = ((Number) request.get("blogIndex")).intValue();
+        Object genIdObj = request.get("generationId");
+        Object blogIdxObj = request.get("blogIndex");
+        if (genIdObj == null || blogIdxObj == null) {
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "generationId and blogIndex are required"));
+        }
+        Long generationId = ((Number) genIdObj).longValue();
+        int blogIndex = ((Number) blogIdxObj).intValue();
 
         logger.info("Manual LinkedIn publish requested: generationId={}, blogIndex={}", generationId, blogIndex);
 
         List<BlogArticle> blogs = blogArticleRepository.findByGenerationIdOrderByIdAsc(generationId);
-        if (blogIndex >= blogs.size()) {
+        if (blogIndex < 0 || blogIndex >= blogs.size()) {
             return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "Blog index out of range"));
         }
 
@@ -293,7 +298,11 @@ public class GenerateController {
     public ResponseEntity<Map<String, Object>> regeneratePost(@RequestBody Map<String, Object> request) {
         Object genIdObj = request.get("generationId");
         Long generationId = genIdObj != null ? ((Number) genIdObj).longValue() : null;
-        int blogIndex = ((Number) request.get("blogIndex")).intValue();
+        Object blogIdxObj2 = request.get("blogIndex");
+        if (blogIdxObj2 == null) {
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "blogIndex is required"));
+        }
+        int blogIndex = ((Number) blogIdxObj2).intValue();
         String topic = (String) request.get("topic");
         String contextText = (String) request.get("contextText");
         String previousContent = (String) request.get("previousContent");

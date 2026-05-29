@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -24,23 +23,17 @@ public class GeminiService {
     @Autowired
     private AiModelConfigRepository aiModelConfigRepository;
 
-    // Fallback key from application.properties (used only if DB has no connected key)
-    @Value("${gemini.api.key:}")
-    private String fallbackApiKey;
-
+    // API key is managed exclusively via SuperAdmin UI (stored in ai_model_config table).
+    // No fallback to application.properties — key must be set in SuperAdmin → AI Models → Gemini.
     private String resolveApiKey() {
-        // Prefer DB key (set via SuperAdmin UI) over application.properties
         return aiModelConfigRepository.findByModelKey("GEMINI")
                 .filter(m -> m.isConnected() && m.getApiKey() != null && !m.getApiKey().isBlank())
                 .map(m -> m.getApiKey())
-                .orElse(fallbackApiKey);
+                .orElseThrow(() -> new RuntimeException("GEMINI_NO_KEY"));
     }
 
     public Map<String, Object> generateBlogsAndEmail(String topic, String contextText) {
         String geminiApiKey = resolveApiKey();
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || geminiApiKey.contains("your_gemini")) {
-            throw new RuntimeException("GEMINI_NO_KEY");
-        }
 
         try {
             logger.info("Initializing Gemini connection for topic: '{}'", topic);
@@ -150,9 +143,6 @@ public class GeminiService {
 
     public Map<String, String> generateSingleLinkedInPost(String topic, String contextText, String previousContent) {
         String geminiApiKey = resolveApiKey();
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || geminiApiKey.contains("your_gemini")) {
-            throw new RuntimeException("GEMINI_NO_KEY");
-        }
         try {
             String contextPrompt = (contextText != null && !contextText.trim().isEmpty())
                     ? "\n\nAdditional source context:\n---\n" + contextText + "\n---" : "";
@@ -229,9 +219,6 @@ public class GeminiService {
 
     public Map<String, String> regenerateEmail(String topic, String contextText, String previousSubject, String previousBody) {
         String geminiApiKey = resolveApiKey();
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || geminiApiKey.contains("your_gemini")) {
-            throw new RuntimeException("GEMINI_NO_KEY");
-        }
         try {
             String contextPrompt = (contextText != null && !contextText.trim().isEmpty())
                     ? "\n\nAdditional context:\n---\n" + contextText + "\n---" : "";

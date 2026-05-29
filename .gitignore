@@ -35,6 +35,9 @@ maven/
 *.log
 *_tunnel_latest.txt
 
+# Claude Code local settings
+.claude/
+
 # Local Environment / Secrets
 .env
 .env.local
